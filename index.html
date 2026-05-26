@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Reconhecimento IP - Pentest</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; background-color: #0d1117; color: #00ff00; padding: 20px; }
+        .container { max-width: 600px; margin: 50px auto; background-color: #161b22; padding: 30px; border: 1px solid #00ff00; border-radius: 8px; box-shadow: 0 0 15px rgba(0, 255, 0, 0.2); }
+        h2 { text-align: center; color: #ffffff; text-transform: uppercase; letter-spacing: 2px; }
+        p.subtitle { text-align: center; color: #8b949e; margin-top: -10px; font-size: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+        input[type="text"] { background-color: #0d1117; border: 1px solid #00ff00; padding: 12px; color: #00ff00; font-size: 16px; border-radius: 4px; text-align: center; }
+        button { background-color: #00ff00; color: #0d1117; border: none; padding: 12px; font-weight: bold; font-size: 16px; cursor: pointer; border-radius: 4px; transition: 0.3s; }
+        button:hover { background-color: #00cc00; box-shadow: 0 0 10px rgba(0, 255, 0, 0.5); }
+        .resultado { margin-top: 30px; padding: 15px; background-color: #0d1117; border-left: 4px solid #00ff00; border-radius: 4px; display: none; }
+        .erro { border-left: 4px solid #ff0000; color: #ff3333; }
+        ul { list-style: none; padding: 0; margin: 0; }
+        li { margin-bottom: 10px; font-size: 14px; }
+        strong { color: #ffffff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>IP Tracker (Recon)</h2>
+        <p class="subtitle">Mapeamento de Infraestrutura e Geolocalização</p>
+        
+        <div class="form-group">
+            <input type="text" id="ip_alvo" placeholder="Digite o IP (Ex: 8.8.8.8)" required>
+            <button onclick="rastrearIP()">RASTREAR IP</button>
+        </div>
+
+        <div id="painel_resultado" class="resultado">
+            <div id="conteudo_sucesso">
+                <h3>[+] Dados Coletados:</h3>
+                <ul>
+                    <li><strong>IP Alvo:</strong> <span id="res_ip"></span></li>
+                    <li><strong>País:</strong> <span id="res_pais"></span></li>
+                    <li><strong>Estado/Região:</strong> <span id="res_estado"></span></li>
+                    <li><strong>Cidade:</strong> <span id="res_cidade"></span></li>
+                    <li><strong>Provedor (ISP):</strong> <span id="res_provedor"></span></li>
+                    <li><strong>Organização:</strong> <span id="res_org"></span></li>
+                    <li><strong>Latitude / Longitude:</strong> <span id="res_lat_lon"></span></li>
+                </ul>
+            </div>
+            <div id="conteudo_erro" style="display: none;">
+                <h3>[-] Falha no Rastreamento</h3>
+                <p id="msg_erro"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function rastrearIP() {
+            const ip = document.getElementById('ip_alvo').value.trim();
+            const painel = document.getElementById('painel_resultado');
+            const suc = document.getElementById('conteudo_sucesso');
+            const err = document.getElementById('conteudo_erro');
+            
+            if (!ip) return;
+
+            try {
+                // Faz a busca direto pela API usando JavaScript (Fetch)
+                const response = await fetch(`http://ip-api.com/json/${ip}`);
+                const dados = await response.json();
+
+                painel.style.display = 'block';
+
+                if (dados.status === 'success') {
+                    suc.style.display = 'block';
+                    err.style.display = 'none';
+                    painel.classList.remove('erro');
+
+                    document.getElementById('res_ip').innerText = dados.query;
+                    document.getElementById('res_pais').innerText = dados.country;
+                    document.getElementById('res_estado').innerText = dados.regionName;
+                    document.getElementById('res_cidade').innerText = dados.city;
+                    document.getElementById('res_provedor').innerText = dados.isp;
+                    document.getElementById('res_org').innerText = dados.org;
+                    document.getElementById('res_lat_lon').innerText = `${dados.lat} / ${dados.lon}`;
+                } else {
+                    showError("IP inválido ou não encontrado.");
+                }
+            } catch (e) {
+                showError("Erro ao conectar com a API de rastreamento.");
+            }
+        }
+
+        function showError(msg) {
+            document.getElementById('conteudo_sucesso').style.display = 'none';
+            document.getElementById('conteudo_erro').style.display = 'block';
+            document.getElementById('painel_resultado').classList.add('erro');
+            document.getElementById('msg_erro').innerText = msg;
+        }
+    </script>
+</body>
+</html>
