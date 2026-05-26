@@ -39,8 +39,7 @@
                     <li><strong>Estado/Região:</strong> <span id="res_estado"></span></li>
                     <li><strong>Cidade:</strong> <span id="res_cidade"></span></li>
                     <li><strong>Provedor (ISP):</strong> <span id="res_provedor"></span></li>
-                    <li><strong>Organização:</strong> <span id="res_org"></span></li>
-                    <li><strong>Coordenadas:</strong> <span id="res_coords"></span></li>
+                    <li><strong>ASN (Rede):</strong> <span id="res_asn"></span></li>
                 </ul>
             </div>
             <div id="conteudo_erro" style="display: none;">
@@ -59,45 +58,35 @@
             const err = document.getElementById('conteudo_erro');
             
             const ip = ipInput.value.trim();
-            if (!ip) {
-                alert("Por favor, digite um IP antes de clicar.");
-                return;
-            }
+            if (!ip) return;
 
-            // Mudar o texto do botão para o usuário saber que está processando
             btn.innerText = "BUSCANDO...";
             btn.disabled = true;
 
             try {
-                // Endpoint alternativo via demo-endpoint com suporte HTTPS robusto
-                const response = await fetch(`https://demo.ip-api.com/json/${ip}?fields=6684671f`);
-                
-                if (!response.ok) {
-                    throw new Error("Resposta do servidor não foi amigável.");
-                }
-                
+                // Forçando o uso de HTTPS com formato JSON nativo aceito pelo CORS do navegador
+                const response = await fetch(`https://ipapi.co/${ip}/json/`);
                 const dados = await response.json();
+                
                 painel.style.display = 'block';
 
-                if (dados.status === 'success') {
+                if (dados && !dados.error) {
                     suc.style.display = 'block';
                     err.style.display = 'none';
                     painel.classList.remove('erro');
 
-                    document.getElementById('res_ip').innerText = dados.query || ip;
-                    document.getElementById('res_pais').innerText = dados.country || "Não encontrado";
-                    document.getElementById('res_estado').innerText = dados.regionName || "Não encontrado";
-                    document.getElementById('res_cidade').innerText = dados.city || "Não encontrado";
-                    document.getElementById('res_provedor').innerText = dados.isp || "Não encontrado";
-                    document.getElementById('res_org').innerText = dados.org || "Não encontrado";
-                    document.getElementById('res_coords').innerText = `${dados.lat} / ${dados.lon}`;
+                    document.getElementById('res_ip').innerText = dados.ip || ip;
+                    document.getElementById('res_pais').innerText = dados.country_name || "N/A";
+                    document.getElementById('res_estado').innerText = dados.region || "N/A";
+                    document.getElementById('res_cidade').innerText = dados.city || "N/A";
+                    document.getElementById('res_provedor').innerText = dados.org || "N/A";
+                    document.getElementById('res_asn').innerText = dados.asn || "N/A";
                 } else {
-                    showError("O servidor recusou este IP. Motivo: " + (dados.message || "IP inválido"));
+                    showError("IP inválido ou limite de requisições excedido.");
                 }
             } catch (e) {
-                showError("Erro de conexão ou bloqueio do navegador (CORS/Mistura de protocolo).");
+                showError("Erro na requisição segura. Tente novamente mais tarde.");
             } finally {
-                // Restaura o botão original após o término
                 btn.innerText = "RASTREAR IP";
                 btn.disabled = false;
             }
