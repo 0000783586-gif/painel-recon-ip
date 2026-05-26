@@ -27,7 +27,7 @@
         
         <div class="form-group">
             <input type="text" id="ip_alvo" placeholder="Digite o IP (Ex: 8.8.8.8)" required>
-            <button onclick="rastrearIP()">RASTREAR IP</button>
+            <button id="btn_rastrear" onclick="rastrearIP()">RASTREAR IP</button>
         </div>
 
         <div id="painel_resultado" class="resultado">
@@ -40,7 +40,7 @@
                     <li><strong>Cidade:</strong> <span id="res_cidade"></span></li>
                     <li><strong>Provedor (ISP):</strong> <span id="res_provedor"></span></li>
                     <li><strong>Organização:</strong> <span id="res_org"></span></li>
-                    <li><strong>Latitude / Longitude:</strong> <span id="res_lat_lon"></span></li>
+                    <li><strong>Coordenadas:</strong> <span id="res_coords"></span></li>
                 </ul>
             </div>
             <div id="conteudo_erro" style="display: none;">
@@ -52,18 +52,31 @@
 
     <script>
         async function rastrearIP() {
-            const ip = document.getElementById('ip_alvo').value.trim();
+            const ipInput = document.getElementById('ip_alvo');
+            const btn = document.getElementById('btn_rastrear');
             const painel = document.getElementById('painel_resultado');
             const suc = document.getElementById('conteudo_sucesso');
             const err = document.getElementById('conteudo_erro');
             
-            if (!ip) return;
+            const ip = ipInput.value.trim();
+            if (!ip) {
+                alert("Por favor, digite um IP antes de clicar.");
+                return;
+            }
+
+            // Mudar o texto do botão para o usuário saber que está processando
+            btn.innerText = "BUSCANDO...";
+            btn.disabled = true;
 
             try {
-                // Faz a busca direto pela API usando JavaScript (Fetch)
-                const response = await fetch(`http://ip-api.com/json/${ip}`);
+                // Endpoint alternativo via demo-endpoint com suporte HTTPS robusto
+                const response = await fetch(`https://demo.ip-api.com/json/${ip}?fields=6684671f`);
+                
+                if (!response.ok) {
+                    throw new Error("Resposta do servidor não foi amigável.");
+                }
+                
                 const dados = await response.json();
-
                 painel.style.display = 'block';
 
                 if (dados.status === 'success') {
@@ -71,24 +84,29 @@
                     err.style.display = 'none';
                     painel.classList.remove('erro');
 
-                    document.getElementById('res_ip').innerText = dados.query;
-                    document.getElementById('res_pais').innerText = dados.country;
-                    document.getElementById('res_estado').innerText = dados.regionName;
-                    document.getElementById('res_cidade').innerText = dados.city;
-                    document.getElementById('res_provedor').innerText = dados.isp;
-                    document.getElementById('res_org').innerText = dados.org;
-                    document.getElementById('res_lat_lon').innerText = `${dados.lat} / ${dados.lon}`;
+                    document.getElementById('res_ip').innerText = dados.query || ip;
+                    document.getElementById('res_pais').innerText = dados.country || "Não encontrado";
+                    document.getElementById('res_estado').innerText = dados.regionName || "Não encontrado";
+                    document.getElementById('res_cidade').innerText = dados.city || "Não encontrado";
+                    document.getElementById('res_provedor').innerText = dados.isp || "Não encontrado";
+                    document.getElementById('res_org').innerText = dados.org || "Não encontrado";
+                    document.getElementById('res_coords').innerText = `${dados.lat} / ${dados.lon}`;
                 } else {
-                    showError("IP inválido ou não encontrado.");
+                    showError("O servidor recusou este IP. Motivo: " + (dados.message || "IP inválido"));
                 }
             } catch (e) {
-                showError("Erro ao conectar com a API de rastreamento.");
+                showError("Erro de conexão ou bloqueio do navegador (CORS/Mistura de protocolo).");
+            } finally {
+                // Restaura o botão original após o término
+                btn.innerText = "RASTREAR IP";
+                btn.disabled = false;
             }
         }
 
         function showError(msg) {
             document.getElementById('conteudo_sucesso').style.display = 'none';
             document.getElementById('conteudo_erro').style.display = 'block';
+            document.getElementById('painel_resultado').style.display = 'block';
             document.getElementById('painel_resultado').classList.add('erro');
             document.getElementById('msg_erro').innerText = msg;
         }
